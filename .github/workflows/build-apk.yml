@@ -25,7 +25,7 @@ jobs:
           DRIVE_URL: ${{ inputs.google_drive_url }}
         run: |
           python -m pip install --upgrade gdown
-          gdown "$DRIVE_URL" --fuzzy -O "$RUNNER_TEMP/zooplay-admin.zip"
+          gdown "$DRIVE_URL" -O "$RUNNER_TEMP/zooplay-admin.zip"
 
       - name: Extract Android project into workspace
         run: |
