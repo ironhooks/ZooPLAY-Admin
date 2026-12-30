@@ -2,22 +2,44 @@ name: Build ZooPLAY Admin APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-      - master
+    inputs:
+      google_drive_url:
+        description: "Google Drive ZIP share link (set General access to Anyone with the link)"
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   build:
-    name: Build Android APK
+    name: Download source and build Android APK
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Download ZIP from Google Drive
+        env:
+          DRIVE_URL: ${{ inputs.google_drive_url }}
+        run: |
+          python -m pip install --upgrade gdown
+          gdown "$DRIVE_URL" --fuzzy -O "$RUNNER_TEMP/zooplay-admin.zip"
+
+      - name: Extract Android project into workspace
+        run: |
+          mkdir -p "$RUNNER_TEMP/zooplay-source"
+          unzip -q "$RUNNER_TEMP/zooplay-admin.zip" -d "$RUNNER_TEMP/zooplay-source"
+
+          SETTINGS_FILE="$(find "$RUNNER_TEMP/zooplay-source" -type f -name 'settings.gradle*' -print -quit)"
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "ERROR: ZIP does not contain settings.gradle or settings.gradle.kts."
+            exit 1
+          fi
+
+          PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
+          cp -a "$PROJECT_DIR"/. "$GITHUB_WORKSPACE"/
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
